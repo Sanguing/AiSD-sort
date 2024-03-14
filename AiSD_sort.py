@@ -3,16 +3,17 @@ import random
 
 #TO DO: heap, quick + sprawko
 
-global counter, n , t, c, s
+# global counter, n , t, c, s
 counter = 0
-global c_merge
+global c_quick, s_quick
 c_merge = 0
-
+c_quick = 0
+s_quick = 0
 #tablica czasów sortowania, porównań i zamian
 tg, cg, sg = [], [], []
 
 #rozmiar danych do sortowania
-n = 8
+n = 10
 
 def list_generator(n):
     
@@ -147,7 +148,6 @@ def merge_sort(li, counter):
     if counter != 0:
         pass
     else:
-        print('--------------------------------')
         t1 = time.time()
         counter += 1
         
@@ -162,7 +162,6 @@ def merge_sort(li, counter):
         
         while i < len(left) and j < len(right): 
             c_merge += 1
-            print(f"{left[i] = }, {right[j] = }")
             if left[i] >= right[j]:
                 li[k] = left[i]
                 k+=1
@@ -212,16 +211,90 @@ def selection_sort(li):
     return li, sorting_duration, cx, sx
 
 
-def main():
+def create_heap(li, heap_len, i):
     
+    global c_heap, s_heap
+    smallest = i
+    left = 2 * i + 1
+    right = 2 * i + 2
+    
+    #check if left/right exists and is bigger than root
+    if left < heap_len and li[smallest] > li[left]:
+        smallest = left
+    if right < heap_len and li[smallest] > li[right]:
+        smallest = right
+    c_heap += 3
+    #swap root if needed
+    if smallest != i:
+        s_heap +=1 
+        li[i], li[smallest] = li[smallest], li[i]
+        create_heap(li, heap_len, smallest)
+
+
+def heap_sort(li):
+    
+    global c_heap, s_heap
+    c_heap, s_heap = 0, 0
+    t1 = time.time()
+    #build heap
+    for i in range(n//2 - 1, -1, -1):
+        create_heap(li, n, i)    
+    
+    #actual sorting - swap last with first
+    for i in range(n - 1, 0, -1):
+        li[i], li[0] = li[0], li[i]
+        s_heap += 1
+        create_heap(li, i, 0)
+    t2 = time.time()
+    sorting_duration = t2 - t1
+
+    return li, sorting_duration, c_heap, s_heap
+
+    
+def division(li, start, end):
+    pivot = li[end - 1]
+    w = start - 1
+    comp = 0
+    swap = 0
+    
+    #divide list - left = greater than pivot, right = smaller than pivot
+    for i in range(start, end):
+        comp += 1
+        if li[w] >= pivot:
+            w += 1
+            li[w], li[i] = li[i], li[w]
+            swap += 1
+            
+    #position pivot properly & return
+    li[w + 1], li[end] = li[end], li[w + 1]
+    swap += 1
+    
+    return w + 1, comp, swap
+
+
+def quick_sort(li, start, end):
+    global c_quick, s_quick
+    if start < end:
+        pivot, c_pom, s_pom = division(li, start, end)
+        c_quick += c_pom
+        s_quick += s_pom
+        print(f"{c_quick = } {s_quick = }")
+        quick_sort(li, start, pivot - 1)
+        quick_sort(li, pivot + 1, end)
+    return li, c_quick, s_quick
+        
+    
+def main():
+    global c_quick, s_quick
     a_shaped_list, v_shaped_list, random_list, sorted_list, reverse_sorted_list = list_generator(n)
     lib = list_generator(n)
     print(f"{a_shaped_list = }\n{v_shaped_list = }\n{random_list = }\n{sorted_list = }\n{reverse_sorted_list = }\n\n")
     sorted_lists = []
-    k = int(input("Choose which sorting algorithm you want to check out! \n1 - Insertion Sort\n2 - Bubble Sort\n3 - Shell Sort(with Bubble Sort, and Hubbard increases)\n4 - Merge Sort\n5 - Selection Sort\n"))
+    k = int(input("Choose which sorting algorithm you want to check out! \n1 - Insertion Sort\n2 - Bubble Sort\n3 - Shell Sort(with Bubble Sort, and Hubbard increases)\n4 - Merge Sort\n5 - Selection Sort\n6 - Heap Sort\n7 - Quick Sort\n"))
+
     
     match k:
-        case 1:
+        case 1:     #Insertion
             for a in lib:
                 
                 q = insertion_sort(a)
@@ -229,7 +302,7 @@ def main():
                 tg.append(q[1])
                 cg.append(q[2])
                 sg.append(q[3])
-        case 2:
+        case 2:     #Bubble
             for a in lib:
             
                 q = bubble_sort(a)
@@ -237,7 +310,7 @@ def main():
                 tg.append(q[1])
                 cg.append(q[2])
                 sg.append(q[3])
-        case 3:
+        case 3:     #Shell
             for a in lib:
             
                 q = shell_sort(a)
@@ -245,14 +318,14 @@ def main():
                 tg.append(q[1])
                 cg.append(q[2])
                 sg.append(q[3])
-        case 4:
+        case 4:     #Merge
             for a in lib:
             
                 q = merge_sort(a, counter)
                 sorted_lists.append(q[0])
                 tg.append(q[1])
                 cg.append(q[2])
-        case 5:
+        case 5:     #Selection
             for a in lib:
                 
                 q = selection_sort(a)
@@ -260,6 +333,25 @@ def main():
                 tg.append(q[1])
                 cg.append(q[2])
                 sg.append(q[3])
+        case 6:     #Heap
+            for a in lib:
+                
+                q = heap_sort(a)
+                sorted_lists.append(q[0])
+                tg.append(q[1])
+                cg.append(q[2])
+                sg.append(q[3])
+        case 7:     #Quick
+            for a in lib:
+                t1 = time.time()
+                q = quick_sort(a, 0, len(a) - 1)
+                t2 = time.time()
+                sorted_lists.append(q[0])
+                tg.append(t2 - t1)
+                cg.append(q[1])
+                sg.append(q[2])
+                c_quick = 0 
+                s_quick = 0
         case _:
             print("Your input was incorrect")
             exit()
